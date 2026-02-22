@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Model Inference API • Hugging Face</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="/config.js"></script>
+<style>
+:root{--bg:#080c10;--surface:#0d1117;--surface2:#161b22;--border:#21262d;--accent:#00d4aa;--red:#ff4d6d;--text:#e6edf3;--muted:#8b949e;--dim:#484f58;--green:#3fb950;--warn:#f0a500;--font-mono:'JetBrains Mono',monospace;--font-display:'Syne',sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--font-mono);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,212,170,.015) 2px,rgba(0,212,170,.015) 4px);pointer-events:none;z-index:999}
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,170,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,170,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+nav{position:sticky;top:0;z-index:100;background:rgba(8,12,16,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 32px;height:52px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:var(--font-display);font-weight:800;font-size:16px;color:var(--accent);display:flex;align-items:center;gap:8px}
+.logo-dot{width:8px;height:8px;background:var(--accent);border-radius:50%;box-shadow:0 0 8px var(--accent);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.7)}}
+.nav-links a{font-size:12px;color:var(--muted);text-decoration:none;margin-left:24px;letter-spacing:.05em;transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+.status-badge{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:4px 10px}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--dim);transition:all .5s}
+.status-dot.online{background:var(--green);box-shadow:0 0 6px var(--green);animation:blink 2s infinite}
+.status-dot.offline{background:var(--red)}
+
+main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:56px 24px 80px}
+
+.hero{margin-bottom:40px;border-left:2px solid var(--accent);padding-left:20px}
+.hero-tag{font-size:11px;color:var(--accent);letter-spacing:.15em;text-transform:uppercase;margin-bottom:10px}
+.hero h1{font-family:var(--font-display);font-size:clamp(26px,5vw,40px);font-weight:800;line-height:1.1;letter-spacing:-1px;margin-bottom:10px}
+.hero h1 em{font-style:normal;color:transparent;-webkit-text-stroke:1px var(--accent)}
+.hero p{font-size:13px;color:var(--muted);line-height:1.7}
+
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:16px;animation:fadeUp .4s ease both}
+.panel:nth-child(2){animation-delay:.05s}.panel:nth-child(3){animation-delay:.12s}.panel:nth-child(4){animation-delay:.18s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:11px 18px;background:var(--surface2);border-bottom:1px solid var(--border)}
+.panel-title{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.panel-title::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.panel-body{padding:20px}
+
+.vless-box{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:14px 16px;font-size:12px;color:var(--accent);word-break:break-all;line-height:1.7;letter-spacing:.02em;min-height:56px;transition:border-color .3s;user-select:all;cursor:text}
+.vless-box:hover{border-color:var(--accent)}
+.vless-box.error{color:var(--red);user-select:none;cursor:default}
+
+.actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn{font-family:var(--font-mono);font-size:11px;font-weight:700;padding:9px 18px;border-radius:5px;border:1px solid var(--border);cursor:pointer;transition:all .2s;letter-spacing:.07em;text-transform:uppercase;display:inline-flex;align-items:center;gap:7px}
+.btn-primary{background:var(--accent);color:#000;border-color:var(--accent)}
+.btn-primary:hover{background:#00f0c0;transform:translateY(-1px)}
+.btn-primary.copied{background:var(--green);border-color:var(--green);transform:none}
+.btn-ghost{background:transparent;color:var(--muted);border-color:var(--border)}
+.btn-ghost:hover{color:var(--text);border-color:var(--muted)}
+
+.qr-wrap{margin-top:16px;display:none;justify-content:center;padding:20px;background:var(--surface2);border:1px solid var(--border);border-radius:6px}
+.qr-wrap.show{display:flex}
+
+.status-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat-box{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:12px 14px;position:relative;overflow:hidden}
+.stat-box::after{content:'';position:absolute;bottom:0;left:0;height:2px;width:100%;background:var(--dim);transition:background .5s}
+.stat-box.ok::after{background:var(--green)}.stat-box.warn::after{background:var(--warn)}.stat-box.err::after{background:var(--red)}
+.stat-label{font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.stat-value{font-size:16px;font-weight:700;font-family:var(--font-display);color:var(--text)}
+.stat-sub{font-size:10px;color:var(--dim);margin-top:3px}
+
+.ping-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--muted);cursor:pointer;transition:all .2s;user-select:none;margin-bottom:8px}
+.ping-bar:last-child{margin-bottom:0}
+.ping-bar:hover{border-color:var(--accent);color:var(--text)}
+.ping-val{margin-left:auto;font-weight:700;color:var(--text)}
+.ping-val.fast{color:var(--green)}.ping-val.slow{color:var(--warn)}
+
+footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:18px 32px;display:flex;justify-content:space-between;font-size:11px;color:var(--dim)}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:var(--surface)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+@media(max-width:500px){.nav-links{display:none}.status-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="logo"><span class="logo-dot"></span>HF Inference</span>
+  <div class="nav-links">
+    <a href="#">Models</a><a href="#">Datasets</a><a href="#">Spaces</a><a href="#">Docs</a>
+  </div>
+  <div class="status-badge">
+    <span class="status-dot" id="nav-dot"></span>
+    <span id="nav-status">checking...</span>
+  </div>
+</nav>
+
+<main>
+  <div class="hero">
+    <div class="hero-tag">// Model Inference Gateway</div>
+    <h1>Serverless <em>Inference</em><br>API Endpoint</h1>
+    <p>High-performance WebSocket proxy for distributed model inference. Use the connection link below with any compatible client.</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">VLESS Connection Link</span>
+    </div>
+    <div class="panel-body">
+      <div class="vless-box" id="vless-link">Loading config...</div>
+      <div class="actions">
+        <button class="btn btn-primary" id="copy-btn" onclick="copyLink()">⧉ Copy Link</button>
+        <button class="btn btn-ghost" onclick="toggleQR()">⬚ QR Code</button>
+      </div>
+      <div class="qr-wrap" id="qr-wrap"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">System Status</span>
+      <button class="btn btn-ghost" style="padding:3px 10px;font-size:10px" onclick="checkStatus()">↻ Refresh</button>
+    </div>
+    <div class="panel-body">
+      <div class="status-grid">
+        <div class="stat-box" id="box-http"><div class="stat-label">HTTP</div><div class="stat-value" id="val-http">—</div><div class="stat-sub" id="sub-http">Checking...</div></div>
+        <div class="stat-box" id="box-ws"><div class="stat-label">WebSocket</div><div class="stat-value" id="val-ws">—</div><div class="stat-sub" id="sub-ws">Checking...</div></div>
+        <div class="stat-box" id="box-lat"><div class="stat-label">Latency</div><div class="stat-value" id="val-lat">—</div><div class="stat-sub" id="sub-lat">ms round-trip</div></div>
+        <div class="stat-box" id="box-host"><div class="stat-label">Host</div><div class="stat-value" id="val-host" style="font-size:11px;word-break:break-all">—</div><div class="stat-sub">Space domain</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span class="panel-title">Connectivity Test</span></div>
+    <div class="panel-body">
+      <div class="ping-bar" onclick="runPing('http')">
+        <span>HTTP endpoint</span><span id="ping-http" class="ping-val">▶ Test</span>
+      </div>
+      <div class="ping-bar" onclick="runPing('ws')">
+        <span>WebSocket handshake</span><span id="ping-ws" class="ping-val">▶ Test</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span>© 2024 Hugging Face, Inc.</span>
+  <span id="clock">—</span>
+</footer>
+
+<script>
+(function () {
+  var cfg    = window.__CFG || {};
+  var UUID   = cfg.uuid || '';
+  var WSPATH = cfg.path || '/api/v1/chat/stream';
+  var ED     = cfg.ed   || 2048;
+
+  var host = location.hostname;
+  var port = location.protocol === 'https:' ? '443' : (location.port || '80');
+  var tls  = location.protocol === 'https:';
+
+  function buildVless() {
+    if (!UUID || UUID.length < 8) return null;
+
+    // path با ?ed= برای Early Data — دقیقاً مطابق فرمت کانفیگ نهایی
+    var fullPath = WSPATH + '?ed=' + ED;
+
+    var params = new URLSearchParams({
+      path:        fullPath,
+      security:    tls ? 'tls' : 'none',
+      alpn:        'h2,http/1.1',
+      encryption:  'none',
+      insecure:    '0',
+      host:        host,
+      fp:          'firefox',
+      type:        'ws',
+      allowInsecure: '0',
+      sni:         host
+    });
+
+    return 'vless://' + UUID + '@' + host + ':' + port + '?' + params.toString() + '#HF-' + host;
+  }
+
+  function init() {
+    var link = buildVless();
+    var el   = document.getElementById('vless-link');
+
+    if (link) {
+      el.textContent = link;
+      el.className   = 'vless-box';
+    } else {
+      el.textContent = '⚠  UUID not loaded — make sure UUID is set in Space environment variables.';
+      el.className   = 'vless-box error';
+    }
+
+    document.getElementById('val-host').textContent = host;
+    document.getElementById('box-host').className   = 'stat-box ok';
+
+    setInterval(function () {
+      document.getElementById('clock').textContent = new Date().toUTCString().replace('GMT', 'UTC');
+    }, 1000);
+
+    checkStatus();
+    setInterval(checkStatus, 30000);
+  }
+
+  window.copyLink = function () {
+    var text = document.getElementById('vless-link').textContent;
+    if (!text || text.startsWith('⚠')) return;
+    navigator.clipboard.writeText(text).then(function () {
+      var btn  = document.getElementById('copy-btn');
+      var orig = btn.innerHTML;
+      btn.innerHTML = '✓ Copied!';
+      btn.classList.add('copied');
+      setTimeout(function () { btn.innerHTML = orig; btn.classList.remove('copied'); }, 1800);
+    });
+  };
+
+  var qrBuilt = false;
+  window.toggleQR = function () {
+    var wrap = document.getElementById('qr-wrap');
+    var text = document.getElementById('vless-link').textContent;
+    if (!text || text.startsWith('⚠')) return;
+    wrap.classList.toggle('show');
+    if (wrap.classList.contains('show') && !qrBuilt) {
+      wrap.innerHTML = '';
+      new QRCode(wrap, {
+        text: text, width: 200, height: 200,
+        colorDark: '#00d4aa', colorLight: '#0d1117',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      qrBuilt = true;
+    }
+  };
+
+  function testWS() {
+    return new Promise(function (res) {
+      var proto = tls ? 'wss' : 'ws';
+      try {
+        var ws = new WebSocket(proto + '://' + location.host + WSPATH);
+        var t  = setTimeout(function () { ws.close(); res(false); }, 3000);
+        ws.onopen  = function () { clearTimeout(t); ws.close(); res(true); };
+        ws.onerror = function () { clearTimeout(t); res(false); };
+        ws.onclose = function (e) { clearTimeout(t); res(e.code !== 1006); };
+      } catch (_) { res(false); }
+    });
+  }
+
+  function setBox(b, v, s, val, sub, state) {
+    document.getElementById(b).className      = 'stat-box ' + state;
+    document.getElementById(v).textContent    = val;
+    document.getElementById(s).textContent    = sub;
+  }
+
+  window.checkStatus = function () {
+    var t0 = performance.now();
+    fetch(location.href, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(4000) })
+      .then(function (r) {
+        var ms = Math.round(performance.now() - t0);
+        var ok = r.status < 500;
+        setBox('box-http', 'val-http', 'sub-http', ok ? 'Online' : 'Offline', ok ? 'Reachable' : 'Failed', ok ? 'ok' : 'err');
+        setBox('box-lat',  'val-lat',  'sub-lat',  ms + 'ms', ms < 300 ? 'Excellent' : ms < 700 ? 'Moderate' : 'High', ms < 300 ? 'ok' : ms < 700 ? 'warn' : 'err');
+        document.getElementById('nav-dot').className       = 'status-dot ' + (ok ? 'online' : 'offline');
+        document.getElementById('nav-status').textContent  = ok ? 'Online' : 'Offline';
+      })
+      .catch(function () { setBox('box-http', 'val-http', 'sub-http', 'Offline', 'Failed', 'err'); });
+
+    testWS().then(function (ok) {
+      setBox('box-ws', 'val-ws', 'sub-ws', ok ? 'Ready' : 'Pending', ok ? 'WS accepted' : 'Needs client', ok ? 'ok' : 'warn');
+    });
+  };
+
+  window.runPing = function (type) {
+    var eid = type === 'http' ? 'ping-http' : 'ping-ws';
+    var el  = document.getElementById(eid);
+    el.textContent = 'Testing...'; el.className = 'ping-val';
+    var t0 = performance.now();
+    if (type === 'http') {
+      fetch(location.href, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(5000) })
+        .then(function () {
+          var ms = Math.round(performance.now() - t0);
+          el.textContent = ms + 'ms';
+          el.className   = 'ping-val ' + (ms < 300 ? 'fast' : 'slow');
+        })
+        .catch(function () { el.textContent = 'Failed'; el.className = 'ping-val'; });
+    } else {
+      testWS().then(function (ok) {
+        var ms = Math.round(performance.now() - t0);
+        el.textContent = ok ? ms + 'ms' : 'No direct WS (normal)';
+        el.className   = 'ping-val ' + (ok ? (ms < 300 ? 'fast' : 'slow') : '');
+      });
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', init);
+}());
+</script>
+</body>
+</html>
